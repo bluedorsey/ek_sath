@@ -19,8 +19,18 @@
     padding: 0;
 }
 
-html {
-    scroll-behavior: smooth;
+/* Lenis smooth scroll (replaces native scroll-behavior) */
+html.lenis,
+html.lenis body {
+    height: auto;
+}
+
+.lenis.lenis-smooth {
+    scroll-behavior: auto !important;
+}
+
+.lenis.lenis-stopped {
+    overflow: hidden;
 }
 
 body {

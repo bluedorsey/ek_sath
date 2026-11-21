@@ -428,6 +428,7 @@
     </div>
   </footer>
 
+  <script src="https://unpkg.com/lenis@1.1.13/dist/lenis.min.js"></script>
   <script>
     // ─── SCROLL-DRIVEN 3D CANVAS — keyframe interpolation ───
     // Gate opens 0 → 0.20. Scene composes through to 1.0.
@@ -636,6 +637,26 @@
     window.addEventListener('scroll', schedule, { passive: true });
     window.addEventListener('resize', schedule);
     update();
+
+    /* ── Hyper-smooth, slow-resolving scroll (Lenis) ──
+       lerp: lower = slower, silkier glide (0.1 is Lenis default). */
+    if (window.Lenis && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+      const lenis = new Lenis({ lerp: 0.05, wheelMultiplier: 0.8, smoothWheel: true });
+      const stretchy = document.querySelectorAll('.food-grid, .room-photos');
+      lenis.on('scroll', ({ velocity }) => {
+        update(); // drive the 3D scene on the same frame as the scroll
+        // elastic: image grids lean with scroll speed, spring back as it settles
+        const skew = Math.max(-2.5, Math.min(2.5, velocity * 0.08));
+        stretchy.forEach(el => el.style.transform = `skewY(${skew.toFixed(3)}deg)`);
+      });
+      (function raf(t) { lenis.raf(t); requestAnimationFrame(raf); })(performance.now());
+
+      // anchor links glide too
+      document.querySelectorAll('a[href^="#"]').forEach(a => a.addEventListener('click', e => {
+        const target = a.getAttribute('href').length > 1 && document.querySelector(a.getAttribute('href'));
+        if (target) { e.preventDefault(); lenis.scrollTo(target, { duration: 3 }); }
+      }));
+    }
 
     /* ── Reveal observer ── */
     const io = new IntersectionObserver((entries) => {
