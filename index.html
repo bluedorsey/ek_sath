@@ -25,6 +25,8 @@
     <div class="sticky-stage">
       <!-- Back wall (concrete) -->
       <div class="back-wall"></div>
+      <!-- The real room, dimmed + out of focus behind the props -->
+      <div class="room-bg" id="roomBg"></div>
       <!-- Warm ambient pools -->
       <div class="ambient" id="ambient"></div>
 
@@ -84,6 +86,9 @@
         <div class="scene-el" data-el="cappuccino" style="width:520px;">
           <img class="cappuccino" src="assets/cappuccino.png" alt="" />
         </div>
+
+        <!-- Steam — follows the cup, doesn't spin with it -->
+        <div class="steam" id="steam" aria-hidden="true"><i></i><i></i><i></i><i></i></div>
       </div>
 
       <!-- GATE — closed at start, opens with scroll -->
@@ -125,7 +130,7 @@
       </div>
 
       <div class="scroll-meta">
-        <span>scroll-driven canvas</span>
+        <span id="chapterLabel">ek saath</span>
         <div class="progress-track">
           <div class="progress-fill" id="progressFill"></div>
         </div>
@@ -575,6 +580,29 @@
     const orbs = document.querySelectorAll('.canvas-3d .orb');
     const cappShadow = document.querySelector('.capp-shadow');
     const nav = document.querySelector('.nav');
+    const roomBg = document.getElementById('roomBg');
+    const steam = document.getElementById('steam');
+    const chapterLabel = document.getElementById('chapterLabel');
+    const clamp01 = v => Math.max(0, Math.min(1, v));
+
+    /* Floating coffee beans: [x, y, z, size, rise px over scroll, spin deg over scroll] */
+    const BEANS = [
+      [-620, 260, 200, 46, 900, 420],
+      [-180, 380, -300, 26, 600, -300],
+      [260, -320, 120, 34, 700, 360],
+      [620, 340, 260, 52, 1000, -480],
+      [-420, -260, -380, 22, 500, 260],
+      [80, 420, 320, 40, 1100, 540],
+      [480, -80, -420, 20, 450, -200],
+    ].map(([x, y, z, size, rise, spin]) => {
+      const el = document.createElement('div');
+      el.className = 'bean';
+      el.style.width = size + 'px';
+      el.style.height = size * 1.35 + 'px';
+      if (z > 180 || z < -280) el.style.filter = `blur(${z > 0 ? 3 : 2}px)`; // depth of field
+      document.getElementById('canvas3d').appendChild(el);
+      return { el, x, y, z, rise, spin };
+    });
 
     function update() {
       const r = section.getBoundingClientRect();
@@ -603,8 +631,28 @@
       orbs.forEach(el => applyOrb(el, interp(KF[el.dataset.el], p)));
       if (cappShadow) applyShadow(cappShadow, interp(KF['capp-shadow'], p));
 
+      /* ── Real room backdrop: fades in behind the gate, slow dolly-in ── */
+      const roomIn = ease(clamp01((p - 0.1) / 0.22));
+      roomBg.style.opacity = roomIn * 0.55 * (1 - 0.5 * clamp01((p - 0.9) / 0.1));
+      roomBg.style.transform = `scale(${1.2 - p * 0.2})`;
+
+      /* ── Steam rides on the cup ── */
+      const cup = interp(KF.cappuccino, p);
+      steam.style.opacity = cup.o * 0.9;
+      steam.style.transform = `translate(-50%,-90%) translate3d(${cup.x}px,${cup.y}px,${cup.z + 1}px) scale(${cup.s})`;
+
+      /* ── Beans tumble upward through the room ── */
+      const beanO = ease(clamp01((p - 0.2) / 0.12)) * (1 - ease(clamp01((p - 0.9) / 0.1)));
+      BEANS.forEach(b => {
+        const t = p - 0.2;
+        b.el.style.opacity = beanO;
+        b.el.style.transform = `translate(-50%,-50%) translate3d(${b.x}px,${b.y - t * b.rise}px,${b.z}px) ` +
+          `rotateZ(${t * b.spin}deg) rotateX(${t * b.spin * 0.6}deg) rotateY(${t * b.spin * 0.3}deg)`;
+      });
+
       /* ── Captions ── */
-      caps.forEach(cap => {
+      let chapter = 'ek saath';
+      caps.forEach((cap, i) => {
         const from = parseFloat(cap.dataset.from);
         const to = parseFloat(cap.dataset.to);
         const span = to - from;
@@ -618,7 +666,9 @@
         }
         cap.style.opacity = o;
         cap.style.transform = `translate(0, calc(-50% + ${yOff}px))`;
+        if (p >= parseFloat(cap.dataset.from)) chapter = `0${i + 1} · ${cap.querySelector('.kicker').textContent.replace(/—/g, '').trim()}`;
       });
+      if (chapterLabel.textContent !== chapter) chapterLabel.textContent = chapter;
 
       /* ── Ambient shift ── */
       if (ambient) {

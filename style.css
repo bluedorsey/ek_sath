@@ -1736,3 +1736,78 @@ body::after {
         scroll-behavior: auto;
     }
 }
+/* ─────────── 3D scene: room backdrop, steam, beans ─────────── */
+.room-bg {
+    position: absolute;
+    inset: 0;
+    z-index: 0;
+    opacity: 0;
+    background: url('assets/interior-wide.jpg') center 58% / cover no-repeat;
+    filter: brightness(0.5) saturate(0.8) sepia(0.25) blur(3px);
+    -webkit-mask-image: radial-gradient(ellipse 80% 75% at 50% 45%, #000 35%, transparent 100%);
+    mask-image: radial-gradient(ellipse 80% 75% at 50% 45%, #000 35%, transparent 100%);
+    will-change: transform, opacity;
+    pointer-events: none;
+}
+
+.steam {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    width: 220px;
+    height: 300px;
+    pointer-events: none;
+    will-change: transform, opacity;
+    mix-blend-mode: screen;
+}
+
+.steam i {
+    position: absolute;
+    bottom: 0;
+    left: 50%;
+    width: 70px;
+    height: 150px;
+    border-radius: 50%;
+    background: radial-gradient(ellipse at 50% 60%, rgba(255, 244, 228, 0.4), transparent 70%);
+    filter: blur(14px);
+    opacity: 0;
+    animation: steamRise 5s ease-out infinite;
+}
+
+.steam i:nth-child(2) { --sx: -30px; animation-delay: -1.25s; animation-duration: 5.6s; }
+.steam i:nth-child(3) { --sx: 28px; animation-delay: -2.5s; animation-duration: 4.6s; }
+.steam i:nth-child(4) { --sx: -8px; animation-delay: -3.75s; animation-duration: 6.2s; }
+
+@keyframes steamRise {
+    0% { opacity: 0; transform: translate(-50%, 0) scale(0.5, 0.6); }
+    25% { opacity: 0.8; }
+    60% { transform: translate(calc(-50% + var(--sx, 12px)), -90px) scale(1, 1.2) skewX(8deg); }
+    100% { opacity: 0; transform: translate(calc(-50% - var(--sx, 12px)), -190px) scale(1.5, 1.6) skewX(-6deg); }
+}
+
+.bean {
+    position: absolute;
+    top: 50%;
+    left: 50%;
+    border-radius: 50%;
+    opacity: 0;
+    background: radial-gradient(ellipse at 35% 28%, #8C5C36 0%, #4D2E18 50%, #26150A 100%);
+    box-shadow:
+        inset -4px -6px 10px rgba(0, 0, 0, 0.55),
+        inset 3px 4px 8px rgba(232, 176, 108, 0.25),
+        0 14px 24px rgba(0, 0, 0, 0.5);
+    will-change: transform, opacity;
+    pointer-events: none;
+}
+
+/* the centre crease */
+.bean::after {
+    content: '';
+    position: absolute;
+    top: 12%;
+    bottom: 12%;
+    left: 40%;
+    width: 22%;
+    border-left: 2px solid rgba(20, 10, 4, 0.85);
+    border-radius: 50%;
+}
